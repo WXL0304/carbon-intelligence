@@ -1,0 +1,12 @@
+[project]
+name = "carbon-intelligence"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["duckdb", "pandas", "openpyxl", "pdfplumber", "python-calamine"]
+[project.optional-dependencies]
+dev = ["pytest"]
+app = ["streamlit", "plotly"]
+[tool.setuptools]
+packages = ["carbon_intelligence"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]

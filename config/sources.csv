@@ -1,0 +1,9 @@
+source_id,name,url,access,public_display,check_every_days,note
+S01,UC Berkeley Voluntary Registry Offsets Database,https://gspp.berkeley.edu/berkeley-carbon-trading-project/offsets-database,auto,yes (CC BY 4.0; cite),7,New version about every two months
+S01R,UC Berkeley VROD registry files,https://gspp.berkeley.edu/berkeley-carbon-trading-project/offsets-database,auto,yes (CC BY 4.0; cite),7,Dated retirements and cancellations; holder and beneficiary names are not imported
+S02,Verra Registry,https://registry.verra.org/,manual,link only,,Terms of Use (July 2026) not reviewed in full; no automation
+S03,CARB joint auction summary results (covers S08),https://ww2.arb.ca.gov/our-work/programs/cap-and-trade-program/auction-information/auction-notices-and-reports,auto,facts with citation,7,robots.txt asks for a 5 second delay; conditions of use page could not be opened
+S04,EEX EUA primary auction report,https://www.eex.com/en/market-data/market-data-hub/environmentals/eex-eua-primary-auction-spot-download,manual,no,,"Owner confirmed personal non-commercial use on 2026-12-18. One local copy only; not in Git, not in shared output"
+S05,World Bank Carbon Pricing Dashboard,https://carbonpricingdashboard.worldbank.org/about,manual,check licence of the dashboard file,30,Site returned 403 to the script; download by hand
+S06,UNFCCC Article 6.2 CARP,https://unfccc.int/process-and-meetings/the-paris-agreement/cooperative-implementation/carp,manual,official documents unchanged with source,7,Site has bot protection; no automation
+S07,UNFCCC Article 6.4 registry page,https://unfccc.int/process-and-meetings/the-paris-agreement/article-6/article-64-pacm/registry,manual,official documents unchanged with source,7,Only an interim registry exists
