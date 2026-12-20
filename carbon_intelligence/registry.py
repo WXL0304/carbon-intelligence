@@ -42,6 +42,38 @@ def clean(sheet, raw):
     return d.groupby(["project_id", "registry", "event", "event_date", "reason"], dropna=False, as_index=False).quantity.sum()
 
 
+def same_id(value):
+    """The state lists write ACR808 where the main database has ACR0808."""
+    m = re.fullmatch(r"(ACR|CAR)\s*0*(\d+)", str(value).strip())
+    if not m:
+        return str(value).strip()
+    return f"ACR{m[2]:0>4}" if m[1] == "ACR" else f"CAR{m[2]}"
+
+
+def total(raw, pid, qty):
+    raw = raw.rename(columns=lambda c: re.sub(r"\s+", " ", str(c)).strip())
+    if pid not in raw.columns or qty not in raw.columns:
+        raise ValueError(f"missing columns {pid} or {qty}")
+    return pd.to_numeric(raw[qty], errors="coerce").fillna(0).groupby(raw[pid].map(same_id)).sum()
+
+
+def programs(registry_issued, program_issued):
+    """Projects that also have California or Washington offsets, with the credits issued on each side."""
+    d = pd.DataFrame({"registry_issued": registry_issued, "program_issued": program_issued})
+    d = d[d.program_issued.fillna(0) > 0].fillna(0)
+    return d.rename_axis("project_id").reset_index()
+
+
+def read_programs(path):
+    book = pd.ExcelFile(path, engine="calamine")
+    issued = pd.concat([total(book.parse("ACR Issuances"), "Project Id", "Total Credits Issued"),
+                        total(book.parse("CAR Issuances"), "Project ID", "Total Offset Credits Issued")])
+    arb = total(book.parse("ARB Issuances & Retirements"), "OPR Project ID", "ARB Offset Credits Issued")
+    wa = total(book.parse("WA Issuances & Retirements"), "OPR Project ID", "Ecology Offset Credits Issued")
+    both = arb.add(wa, fill_value=0)
+    return programs(issued, both[both.index.isin(issued.index)])
+
+
 def read(path):
     book = pd.ExcelFile(path, engine="calamine")
     missing = [s for s in SHEETS if s not in book.sheet_names]

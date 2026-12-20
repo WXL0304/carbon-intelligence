@@ -2,7 +2,7 @@
 import csv
 from pathlib import Path
 
-from . import check_evidence, store
+from . import check_evidence, store, views
 
 
 def n(v):
@@ -48,6 +48,12 @@ def build(con, today, private=False):
     t = con.execute("SELECT count(*), count(*) FILTER (country = 'United States') FROM projects WHERE snapshot_id = ? AND named_abandoned", [sid]).fetchone()
     ref = add("Mine methane projects whose name says abandoned mine or AMM", [n(v) for v in t], b["data_through"], src, b["url"], b["retrieved_at"])
     out.append(f"- At least {n(t[0])} of the mine methane projects ({n(t[1])} in the United States) name an abandoned mine {ref}. The database does not mark the rest.")
+    twice = views.overlap(con, {"topic": "MINE_METHANE"})
+    if twice[0]:
+        s = store.latest(con, "S01R")
+        ref = add("Mine methane projects whose issued credits may be counted twice, and the credits", [n(v) for v in twice], s["data_through"],
+                  f"Calculated from Berkeley {b['version']} and its registry files", s["url"], s["retrieved_at"])
+        out.append(f"- The mine methane total may count {n(twice[1])} credits twice, in {n(twice[0])} projects {ref}. The source adds registry and California credits while a move to California is under way. The total is not adjusted.")
     try:
         r = store.latest(con, "S01R")
     except LookupError:
@@ -76,6 +82,8 @@ def build(con, today, private=False):
     out += ["", "## Limits", "",
             "- Credits retired or cancelled are a sign of past use. They are not purchases or current demand.",
             "- The monthly retirement figures leave out credits cancelled when they moved to another program, such as California offsets. A few undated records are also left out.",
+            "- Policy entries marked as reviewed were checked against their sources by AI, and the owner accepted the result.",
+            "- Isometric figures leave out buffer credits, so they are lower than the totals on its site.",
             "- Issued minus retired is not the amount for sale.",
             "- The Berkeley database covers ACR, ART, CAR, Gold Standard, Isometric and Verra. Puro.earth is not in it.",
             "- EU allowance data is for personal, non-commercial use. Do not share this version." if private

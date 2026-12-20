@@ -90,6 +90,10 @@ if page == "overview":
             col.caption(t(f"签发 {num(x['issued'])}，注销或取消 {num(x['retired_or_cancelled'])}；美国 {num(x['us_projects'])} 个",
                           f"{num(x['issued'])} issued, {num(x['retired_or_cancelled'])} retired or cancelled; {num(x['us_projects'])} in the US"))
         source_line("S01", snap)
+        mm = views.overlap(con, {"topic": "MINE_METHANE"})
+        if mm[0]:
+            st.caption(t(f"矿井甲烷有 {num(mm[0])} 个项目的签发量可能重复计算，约 {num(mm[1])}，未扣除。", f"Mine methane: {num(mm[0])} projects may be counted twice, by about {num(mm[1])} credits. Not adjusted."))
+        st.caption(t("Isometric 的签发量已扣除缓冲池，低于其网页上的总数。", "Isometric figures leave out buffer credits, so they are lower than the totals on its site."))
         st.caption(t("不含 Puro.earth。注销或取消代表过去的使用，不等于购买量或当前需求。", "Puro.earth is not included. Retired or cancelled credits show past use, not purchases or current demand."))
 
 elif page == "supply":
@@ -109,6 +113,10 @@ elif page == "supply":
         c[0].metric(t("项目数", "Projects"), num(x["projects"]))
         c[1].metric(t("签发", "Issued"), num(x["issued"]))
         c[2].metric(t("注销或取消", "Retired or cancelled"), num(x["retired_or_cancelled"]))
+        twice = views.overlap(con, f)
+        if twice[0]:
+            st.warning(t(f"其中 {num(twice[0])} 个项目的签发量可能被重复计算，约 {num(twice[1])}。原因：信用转入加州项目时，来源把登记处和加州两边的签发都算了进去。上面的数字没有扣除。",
+                         f"Issued credits may be counted twice for {num(twice[0])} of these projects, by about {num(twice[1])}. The source adds both the registry and the California credits while a move to California is under way. The figures above are not adjusted."))
         if not x["projects"]:
             st.info(t("没有符合条件的项目。", "No projects match these filters."))
         else:
@@ -129,6 +137,7 @@ elif page == "supply":
                 "project_id": t("编号", "ID"), "name": t("名称", "Name"), "registry": t("登记处", "Registry"), "status": t("状态", "Status"), "type": t("类型", "Type"),
                 "reduction_removal": t("减排或移除", "Reduction or removal"), "methodology": t("方法学", "Methodology"), "country": t("国家", "Country"), "state": t("州/省", "State"),
                 "named_abandoned": t("名称写明废弃矿", "Named abandoned mine"), "issued": st.column_config.NumberColumn(t("签发", "Issued"), format="localized"),
+                "maybe_counted_twice": st.column_config.NumberColumn(t("可能重复计算", "Maybe counted twice"), format="localized"),
                 "retired_or_cancelled": st.column_config.NumberColumn(t("注销或取消", "Retired or cancelled"), format="localized"), "remaining": st.column_config.NumberColumn(t("未注销（不等于可售）", "Not retired (not the same as for sale)"), format="localized")})
             st.download_button(t("下载 CSV（含来源）", "Download CSV with sources"), views.csv(p, "S01", snap), "projects.csv", "text/csv")
         source_line("S01", snap)

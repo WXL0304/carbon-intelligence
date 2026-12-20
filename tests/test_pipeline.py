@@ -302,6 +302,24 @@ def test_missing_quantity_is_rejected():
         registry.clean("Verra VCS Retirements", vcs(**{"Retirement QTY": None}))
 
 
+def test_state_lists_use_the_same_project_ids():
+    assert [registry.same_id(x) for x in ('ACR808', 'ACR0808', 'ACR1123', 'CAR2264', 'CAR 485')] == ['ACR0808', 'ACR0808', 'ACR1123', 'CAR2264', 'CAR485']
+
+
+def test_credits_moving_to_california_are_flagged_once(con):
+    from carbon_intelligence import views
+    raw = pd.concat([frame(**{"Project ID": i, "Total Credits \nIssued": q, "Total Credits \nRetired": 0.0, "Total Credits Remaining": q})
+                     for i, q in (("MOVING", 200.0), ("MOVED", 100.0), ("OTHER", 300.0))])
+    p, _ = berkeley.normalise(raw)
+    for s, t in (("a", "S01"), ("b", "S01R")):
+        con.execute("INSERT INTO snapshots VALUES (?, ?, 'f', 'v', '2030-10-31', '2030-12-01', 'u')", [s, t])
+    store._insert(con, "projects", p.assign(snapshot_id="a"))
+    both = registry.programs(pd.Series({"MOVING": 100, "MOVED": 100, "OTHER": 300}), pd.Series({"MOVING": 100, "MOVED": 100}))
+    store._insert(con, "program_credits", both.assign(snapshot_id="b"))
+    assert views.overlap(con, {}) == (1, 100)
+    assert dict(zip(views.projects(con, {}).project_id, views.projects(con, {}).maybe_counted_twice)) == {"MOVING": 100, "MOVED": 0, "OTHER": 0}
+
+
 # Policy
 def policy_file(tmp_path, **change):
     row = dict(policy_id="P1", jurisdiction="X", title="Rule", status="proposed", event_date="2030-11-01", observed_at="2030-12-01",

@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS projects (project_id TEXT, name TEXT, registry TEXT, 
 CREATE TABLE IF NOT EXISTS credit_years (project_id TEXT, event TEXT, year INTEGER, quantity DOUBLE, snapshot_id TEXT, PRIMARY KEY (project_id, event, year, snapshot_id));
 CREATE TABLE IF NOT EXISTS auctions (auction INTEGER, auction_date DATE, kind TEXT, instrument TEXT, price_type TEXT, settlement_usd DOUBLE, settlement_cad DOUBLE, reserve_usd DOUBLE, sold BIGINT, snapshot_id TEXT, PRIMARY KEY (auction, kind));
 CREATE TABLE IF NOT EXISTS credit_events (project_id TEXT, registry TEXT, event TEXT, event_date DATE, reason TEXT, quantity DOUBLE, snapshot_id TEXT);
+CREATE TABLE IF NOT EXISTS program_credits (project_id TEXT, registry_issued DOUBLE, program_issued DOUBLE, snapshot_id TEXT, PRIMARY KEY (project_id, snapshot_id));
 CREATE TABLE IF NOT EXISTS policy_events (policy_id TEXT, jurisdiction TEXT, title TEXT, status TEXT, event_date DATE, observed_at DATE, summary TEXT, figures TEXT, source TEXT, source_type TEXT, url TEXT, reviewed BOOLEAN, snapshot_id TEXT, PRIMARY KEY (policy_id, snapshot_id));
 CREATE TABLE IF NOT EXISTS eua_auctions (auction_date DATE, name TEXT, contract TEXT, status TEXT, zone TEXT, price_eur DOUBLE, volume DOUBLE, revenue_eur DOUBLE, snapshot_id TEXT, PRIMARY KEY (auction_date, name, contract, snapshot_id));
 """
@@ -53,7 +54,7 @@ def ingest(con, source, path, url, retrieved_at=None):
                 tables = [("auctions", rows)]
             elif source == "S01R":
                 version, through = registry.meta(path)
-                tables = [("credit_events", registry.read(path))]
+                tables = [("credit_events", registry.read(path)), ("program_credits", registry.read_programs(path))]
             elif source == "POLICY":
                 rows = policy.read(path)
                 version, through = "policy events", rows.observed_at.max()

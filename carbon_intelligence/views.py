@@ -43,6 +43,19 @@ def totals(con, f):
         f"SELECT count(*), coalesce(sum(issued), 0), coalesce(sum(retired_or_cancelled), 0), count(*) FILTER (country = 'United States') FROM projects p WHERE {w}", a).fetchone()))
 
 
+# Credits moving to California are cancelled at the registry some time after California issues its own.
+# Until then the source adds both. The overlap is what it shows above the larger of the two sides.
+OVERLAP = "CASE WHEN c.project_id IS NULL THEN 0 ELSE greatest(0, p.issued - greatest(c.registry_issued, c.program_issued)) END"
+JOIN = """LEFT JOIN program_credits c ON c.project_id = p.project_id AND c.snapshot_id =
+    (SELECT snapshot_id FROM snapshots WHERE source_id = 'S01R' ORDER BY data_through DESC, retrieved_at DESC, rowid DESC LIMIT 1)"""
+
+
+def overlap(con, f):
+    """(projects, credits) that the source may count twice."""
+    w, a = where(f)
+    return con.execute(f"SELECT count(*) FILTER (o > 1), coalesce(sum(o), 0) FROM (SELECT {OVERLAP} AS o FROM projects p {JOIN} WHERE {w})", a).fetchone()
+
+
 def by_year(con, f):
     w, a = where(f)
     return con.execute(f"""SELECT y.year, y.event, sum(y.quantity) AS quantity FROM credit_years y
@@ -51,8 +64,8 @@ def by_year(con, f):
 
 def projects(con, f):
     w, a = where(f)
-    return con.execute(f"""SELECT project_id, name, registry, status, type, reduction_removal, methodology, country, state, named_abandoned,
-        issued, retired_or_cancelled, remaining FROM projects p WHERE {w} ORDER BY issued DESC, project_id""", a).df()
+    return con.execute(f"""SELECT p.project_id, name, registry, status, type, reduction_removal, methodology, country, state, named_abandoned,
+        issued, {OVERLAP} AS maybe_counted_twice, retired_or_cancelled, remaining FROM projects p {JOIN} WHERE {w} ORDER BY issued DESC, p.project_id""", a).df()
 
 
 def retired_by_month(con, f, months=24):
