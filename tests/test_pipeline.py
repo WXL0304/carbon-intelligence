@@ -196,6 +196,14 @@ def test_cancelled_eua_auction_keeps_an_empty_price():
     assert pd.isna(d.price_eur[0])
 
 
+def test_the_brief_states_the_version_of_the_code(loaded):
+    import tomllib
+    from carbon_intelligence import __version__
+    project = tomllib.loads((Path(__file__).parent.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["version"] == __version__
+    assert f"Made with Carbon Intelligence v{__version__}." in brief.build(loaded, dt.date(2030, 12, 1))[0]
+
+
 def test_eua_appears_only_in_the_private_brief(loaded, tmp_path, monkeypatch):
     f = tmp_path / "e.xlsx"
     f.write_bytes(b"eua")

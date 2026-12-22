@@ -2,7 +2,9 @@
 
 ## 0.2.0 — 2026-12-22
 - Added `tools/check_post_figures.py`: verifies every figure in a post draft against a source-reference list, with tests.
-- Added CI workflow running the test suite on push and pull request.
+- Added a workflow that runs the tests on Linux and Windows after every change, with read-only access.
+- Added `SECURITY.md`: how to report a problem and what must never be stored here.
+- Every brief states the version of the code that made it.
 - Added `docs/SOURCE_TERMS.md` (source terms and workflow permissions) and `CONTRIBUTING.md`.
 
 ## 0.1.0

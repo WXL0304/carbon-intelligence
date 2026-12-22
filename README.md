@@ -1,6 +1,6 @@
 # Carbon Intelligence
 
-A local, evidence-first research tool for carbon credit supply, allowance auction prices and policy. Personal project by XLWave Labs. In development; not published.
+A local, evidence-first research tool for carbon credit supply, allowance auction prices and policy. Personal project by XLWave Labs. Version 0.2.0; see the [changelog](CHANGELOG.md).
 
 ## Screens
 
@@ -21,6 +21,10 @@ Close the screens before you import data.
     python -m carbon_intelligence brief
 
 Source files are not included. `config/sources.csv` lists each source, its address and what is allowed.
+
+## Tests, security and changes
+
+The tests run on Linux and Windows after every change, with invented figures and read-only access. Tests that need the original reports are skipped there. See [how to report a problem](SECURITY.md) and [how to contribute](CONTRIBUTING.md).
 
 ## Sources and credit
 
