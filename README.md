@@ -1,6 +1,6 @@
 # Carbon Intelligence
 
-A local, evidence-first research tool for carbon credit supply, allowance auction prices and policy. Personal project by XLWave Labs. In development; not published.
+A local, evidence-first research tool for carbon credit supply, allowance auction prices and policy. Personal project by XLWave Labs. Version 0.2.0; see the [changelog](CHANGELOG.md).
 
 ## Screens
 
@@ -22,6 +22,10 @@ Close the screens before you import data.
 
 Source files are not included. `config/sources.csv` lists each source, its address and what is allowed.
 
+## Tests, security and changes
+
+The tests run on Linux and Windows after every change, with invented figures and read-only access. Tests that need the original reports are skipped there. See [how to report a problem](SECURITY.md) and [how to contribute](CONTRIBUTING.md).
+
 ## Sources and credit
 
 Pamela Quartson, Barbara K Haya, Tyler Bernard, Aline Abayo, Xinyun Rong, Ivy S So, Micah Elias. (2026). Voluntary Registry Offsets Database v2026-10, Berkeley Carbon Trading Project, University of California, Berkeley. CC BY 4.0. This project selects columns, adds topic tags and reshapes the year columns.
@@ -33,3 +37,7 @@ Auction results: California Air Resources Board and Quebec MELCCFP.
 ## Not supported
 
 Shared EU allowance data (`brief --private` is for personal use only), price forecasts, trading, investment advice, credit quality ratings.
+
+## License
+
+[MIT](LICENSE) for the code. The data keeps the terms of its publishers; see [source terms](docs/SOURCE_TERMS.md).

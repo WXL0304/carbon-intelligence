@@ -2,7 +2,7 @@
 import csv
 from pathlib import Path
 
-from . import check_evidence, store, views
+from . import __version__, check_evidence, store, views
 
 
 def n(v):
@@ -19,7 +19,7 @@ def build(con, today, private=False):
                        as_of=as_of, source=source, url=url, type=kind, accessed=accessed, confidence="high" if kind == "primary" else "medium"))
         return f"[E{len(ev)}]"
 
-    out += [f"# Carbon market brief: draft, {today}", "", "Draft for human review. Research only, not investment advice.", "", "## Allowance auctions (California and Quebec)", ""]
+    out += [f"# Carbon market brief: draft, {today}", "", f"Draft for human review. Research only, not investment advice. Made with Carbon Intelligence v{__version__}.", "", "## Allowance auctions (California and Quebec)", ""]
     for a in con.execute("""SELECT a.auction, a.auction_date, a.kind, a.settlement_usd, a.reserve_usd, a.sold, s.url, s.retrieved_at
                             FROM auctions a JOIN snapshots s USING (snapshot_id)
                             WHERE a.auction = (SELECT max(auction) FROM auctions) ORDER BY a.kind DESC""").fetchall():
