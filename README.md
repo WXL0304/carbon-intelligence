@@ -37,3 +37,7 @@ Auction results: California Air Resources Board and Quebec MELCCFP.
 ## Not supported
 
 Shared EU allowance data (`brief --private` is for personal use only), price forecasts, trading, investment advice, credit quality ratings.
+
+## License
+
+[MIT](LICENSE) for the code. The data keeps the terms of its publishers; see [source terms](docs/SOURCE_TERMS.md).

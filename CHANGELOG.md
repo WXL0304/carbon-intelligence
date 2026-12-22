@@ -5,6 +5,7 @@
 - Added a workflow that runs the tests on Linux and Windows after every change, with read-only access.
 - Added `SECURITY.md`: how to report a problem and what must never be stored here.
 - Every brief states the version of the code that made it.
+- Added the MIT license.
 - Added `docs/SOURCE_TERMS.md` (source terms and workflow permissions) and `CONTRIBUTING.md`.
 
 ## 0.1.0
