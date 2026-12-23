@@ -8,6 +8,7 @@ import pandas as pd
 
 from . import berkeley, carb, eex, policy, registry
 
+DEMO_DAY = dt.date(2030, 12, 20)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS snapshots (snapshot_id TEXT PRIMARY KEY, source_id TEXT, file TEXT, version TEXT, data_through DATE, retrieved_at DATE, url TEXT);
 CREATE TABLE IF NOT EXISTS runs (started_at TIMESTAMP, source_id TEXT, file TEXT, outcome TEXT, detail TEXT);
@@ -34,12 +35,37 @@ def _insert(con, table, df):
     con.unregister("incoming")
 
 
+def save(con, snapshot, tables):
+    """Store one snapshot and its rows, or nothing at all."""
+    con.execute("BEGIN")
+    try:
+        con.execute("INSERT INTO snapshots VALUES (?,?,?,?,?,?,?)", snapshot)
+        for table, df in tables:
+            _insert(con, table, df.assign(snapshot_id=snapshot[0]))
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
+
+
+def is_demo(con):
+    """True when the database holds the invented sample."""
+    return bool(con.execute("SELECT 1 FROM snapshots WHERE starts_with(snapshot_id, 'demo-') LIMIT 1").fetchone())
+
+
+def today(con):
+    """Today, or the fixed day of the invented sample, so that it never looks out of date."""
+    return DEMO_DAY if is_demo(con) else dt.date.today()
+
+
 def ingest(con, source, path, url, retrieved_at=None):
     """Import one file. Returns 'imported', 'unchanged' or 'rejected'; a rejected file changes no data."""
     path = Path(path)
     started = dt.datetime.now()
     outcome, detail = "imported", ""
     try:
+        if is_demo(con):
+            raise ValueError("this database holds the invented sample; import real files into another one")
         sid = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
         if con.execute("SELECT 1 FROM snapshots WHERE snapshot_id = ?", [sid]).fetchone():
             outcome = "unchanged"
@@ -65,16 +91,7 @@ def ingest(con, source, path, url, retrieved_at=None):
                 tables = [("eua_auctions", rows)]
             else:
                 raise ValueError(f"no importer for {source}")
-            con.execute("BEGIN")
-            try:
-                con.execute("INSERT INTO snapshots VALUES (?,?,?,?,?,?,?)",
-                            [sid, source, path.name, version, through, retrieved_at or dt.date.today(), url])
-                for table, df in tables:
-                    _insert(con, table, df.assign(snapshot_id=sid))
-                con.execute("COMMIT")
-            except Exception:
-                con.execute("ROLLBACK")
-                raise
+            save(con, [sid, source, path.name, version, through, retrieved_at or dt.date.today(), url], tables)
     except Exception as e:  # keep the last good data, record why
         outcome, detail = "rejected", f"{type(e).__name__}: {e}"[:300]
     con.execute("INSERT INTO runs VALUES (?,?,?,?,?)", [started, source, path.name, outcome, detail])
