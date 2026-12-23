@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from carbon_intelligence import berkeley, carb, eex, store, views
+from carbon_intelligence import berkeley, brief, carb, demo, eex, store, views
 from test_pipeline import REPORT, eua, frame, policy_file
 
 testing = pytest.importorskip("streamlit.testing.v1")
@@ -98,10 +98,60 @@ def test_filter_text_is_not_run_as_sql(db):
 
 def test_csv_has_sources_and_no_formulas(db):
     con = views.connect(db)
-    text = views.csv(views.projects(con, {}), "S01", store.latest(con, "S01")).decode("utf-8-sig")
+    snap = store.latest(con, "S01")
+    text = views.csv(views.projects(con, {}), views.cite(con, "S01", snap), snap).decode("utf-8-sig")
     assert "CC BY 4.0" in text and "'=Old AMM" in text and ",=Old" not in text
 
 
 def test_screens_cannot_change_the_data(db):
     with pytest.raises(Exception, match="read-only"):
         views.connect(db).execute("DELETE FROM projects")
+
+
+# Invented sample
+@pytest.fixture
+def sample(tmp_path, monkeypatch):
+    path = demo.build(tmp_path / "demo.duckdb")
+    monkeypatch.setenv("CARBON_DB", str(path))
+    monkeypatch.delenv("CARBON_TODAY", raising=False)
+    return path
+
+
+@pytest.mark.parametrize("language", ["中文", "English"])
+@pytest.mark.parametrize("page", PAGES)
+def test_sample_opens_every_page_and_says_it_is_invented(sample, page, language):
+    at = run(page, language)
+    assert not at.error and not at.info
+    assert any(("虚构示例数据" if language == "中文" else "Invented sample data") in w.value for w in at.warning)
+
+
+def test_sample_never_names_a_real_source(sample, tmp_path):
+    con = views.connect(sample)
+    text = brief.write(con, tmp_path, store.today(con)).read_text(encoding="utf-8")
+    ledger = (tmp_path / "evidence.csv").read_text(encoding="utf-8")
+    assert "Every project, price and policy below is made up" in text
+    assert not any(x in ledger for x in ("Berkeley", "CARB", "MELCCFP"))
+    table = views.csv(views.projects(con, {}), views.cite(con, "S01", store.latest(con, "S01")), store.latest(con, "S01")).decode("utf-8-sig")
+    assert "Invented sample" in table and "Berkeley" not in table
+
+
+def test_sample_can_be_made_again(sample):
+    demo.build(sample)
+    assert views.totals(views.connect(sample), {})["projects"] == len(demo.PROJECTS)
+
+
+def test_sample_never_replaces_other_data(db):
+    with pytest.raises(ValueError, match="other data"):
+        demo.build(db)
+    assert views.totals(views.connect(db), {})["projects"] == 2
+
+
+def test_real_files_are_not_added_to_the_sample(sample, tmp_path):
+    con = store.connect(sample)
+    assert store.ingest(con, "POLICY", policy_file(tmp_path), "https://example.org/p") == "rejected"
+    assert "invented sample" in con.execute("SELECT detail FROM runs").fetchone()[0]
+
+
+def test_real_data_is_not_called_invented(db):
+    con = views.connect(db)
+    assert not store.is_demo(con) and "Berkeley" in views.cite(con, "S01", store.latest(con, "S01"))

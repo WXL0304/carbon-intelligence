@@ -1,11 +1,18 @@
 """Read-only queries behind the screens. Each one uses only the newest snapshot of its source."""
 import duckdb
 
+from . import store
+
 SOURCES = {"S01": ("UC Berkeley offsets database", 100), "S01R": ("UC Berkeley registry files", 100), "S03": ("CARB auction reports", 120),
            "S04": ("EEX EUA auctions (private)", 14), "POLICY": ("Policy events", 30)}
 CITE = {"S01": "Berkeley Carbon Trading Project, Voluntary Registry Offsets Database {version}, CC BY 4.0",
         "S01R": "Berkeley Carbon Trading Project, VROD registry files {version}, CC BY 4.0",
         "S03": "CARB and MELCCFP, joint auction summary results reports", "S04": "EEX, EUA primary auction report. Personal, non-commercial use only"}
+
+
+def cite(con, source, snap):
+    """The source of a snapshot in words. The invented sample must never name a real publisher."""
+    return "Invented sample data, not market data" if store.is_demo(con) else CITE[source].format(**snap)
 
 
 def connect(path):
@@ -102,12 +109,12 @@ def failures(con):
         QUALIFY row_number() OVER (PARTITION BY source_id, file ORDER BY started_at DESC) = 1 AND outcome = 'rejected'""").df()
 
 
-def csv(df, source, snap):
+def csv(df, cited, snap):
     """CSV with the source on every row. Text that a spreadsheet would run as a formula is made plain."""
     out = df.copy()
     for c in out.select_dtypes(include=["object", "string"]):
         out[c] = out[c].map(lambda v: "'" + v if isinstance(v, str) and v[:1] in "=+-@\t" and v[:1] else v)
-    out["source"] = CITE[source].format(**snap)
+    out["source"] = cited
     out["source_url"] = snap["url"]
     out["data_through"] = snap["data_through"]
     return out.to_csv(index=False).encode("utf-8-sig")

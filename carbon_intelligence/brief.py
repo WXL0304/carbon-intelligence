@@ -13,13 +13,18 @@ def build(con, today, private=False):
     b = store.latest(con, "S01")
     sid = b["snapshot_id"]
     ev, out = [], []
+    demo = store.is_demo(con)
 
     def add(claim, figures, as_of, source, url, accessed, kind="primary"):
+        source = "Invented sample data, not market data" if demo else source
         ev.append(dict(id=f"E{len(ev) + 1}", claim=claim, figures=";".join(str(f).replace(",", "") for f in figures),
                        as_of=as_of, source=source, url=url, type=kind, accessed=accessed, confidence="high" if kind == "primary" else "medium"))
         return f"[E{len(ev)}]"
 
-    out += [f"# Carbon market brief: draft, {today}", "", f"Draft for human review. Research only, not investment advice. Made with Carbon Intelligence v{__version__}.", "", "## Allowance auctions (California and Quebec)", ""]
+    out += [f"# Carbon market brief: draft, {today}", "", f"Draft for human review. Research only, not investment advice. Made with Carbon Intelligence v{__version__}.", ""]
+    if demo:
+        out += ["**Invented sample data. Every project, price and policy below is made up. Do not quote it.**", ""]
+    out += ["## Allowance auctions (California and Quebec)", ""]
     for a in con.execute("""SELECT a.auction, a.auction_date, a.kind, a.settlement_usd, a.reserve_usd, a.sold, s.url, s.retrieved_at
                             FROM auctions a JOIN snapshots s USING (snapshot_id)
                             WHERE a.auction = (SELECT max(auction) FROM auctions) ORDER BY a.kind DESC""").fetchall():
@@ -79,6 +84,8 @@ def build(con, today, private=False):
                 FROM policy_events WHERE snapshot_id = ? ORDER BY event_date DESC NULLS LAST, policy_id""", [pid]).fetchall():
             ref = add(f"{title}: {status}", [f for f in figs.split(";") if f], day or seen, source, url, seen, kind)
             out.append(f"- **{j}: {title}.** Status: {status}{f', {day}' if day else ''}. {text} {ref}{'' if ok else ' (not yet reviewed)'}")
+    if demo:
+        return "\n".join(out + ["", "## Limits", "", "- Everything above is invented, so nothing here describes a real market.", ""]), ev
     out += ["", "## Limits", "",
             "- Credits retired or cancelled are a sign of past use. They are not purchases or current demand.",
             "- The monthly retirement figures leave out credits cancelled when they moved to another program, such as California offsets. A few undated records are also left out.",

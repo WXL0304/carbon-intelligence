@@ -13,7 +13,11 @@ if not exist .venv\ready.txt (
   echo ok> .venv\ready.txt
 )
 echo Opening http://127.0.0.1:8501 - keep this window open. Close it to stop.
-.venv\Scripts\python.exe -m streamlit run app.py
+if /i "%~1"=="demo" (
+  .venv\Scripts\python.exe -m carbon_intelligence demo
+) else (
+  .venv\Scripts\python.exe -m streamlit run app.py
+)
 goto end
 :fail
 echo STOPPED. Read the message above.

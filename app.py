@@ -9,7 +9,6 @@ import streamlit as st
 from carbon_intelligence import brief, store, views
 
 DB = Path(os.environ.get("CARBON_DB", Path(__file__).parent / "data" / "carbon.duckdb"))
-TODAY = dt.date.fromisoformat(os.environ.get("CARBON_TODAY") or dt.date.today().isoformat())  # set only in tests
 BLUE, ORANGE, GREY = "#257de0", "#f47230", "#8a8a8a"
 st.set_page_config(page_title="Carbon Intelligence", layout="wide")
 zh = st.sidebar.radio("Language / 语言", ["中文", "English"], horizontal=True) == "中文"
@@ -21,9 +20,11 @@ def t(cn, en):
 
 st.sidebar.title("Carbon Intelligence")
 if not DB.exists():
-    st.error(t(f"找不到数据库：{DB}。请先导入数据，见 README。", f"No database at {DB}. Import data first; see the README."))
+    st.error(t(f"找不到数据库：{DB}。请先导入数据，或双击 start-demo.bat 试用虚构数据，见 README。", f"No database at {DB}. Import data first, or double-click start-demo.bat to try invented data; see the README."))
     st.stop()
 con = views.connect(DB)
+DEMO = store.is_demo(con)
+TODAY = dt.date.fromisoformat(os.environ.get("CARBON_TODAY") or store.today(con).isoformat())  # set only in tests
 PAGES = {"overview": t("总览", "Overview"), "supply": t("供给", "Supply"), "prices": t("价格", "Prices"),
          "policy": t("政策", "Policy"), "evidence": t("证据与数据状态", "Evidence and data status"), "report": t("周报", "Report")}
 page = st.sidebar.radio(t("页面", "Page"), list(PAGES), format_func=PAGES.get)
@@ -47,7 +48,7 @@ def need(source):
 
 
 def source_line(source, snap):
-    st.caption(f"{t('来源', 'Source')}: [{views.CITE[source].format(**snap)}]({snap['url']}) · {t('数据截至', 'data through')} {snap['data_through']}")
+    st.caption(f"{t('来源', 'Source')}: [{views.cite(con, source, snap)}]({snap['url']}) · {t('数据截至', 'data through')} {snap['data_through']}")
 
 
 def num(v):
@@ -68,6 +69,8 @@ def price_chart(df, key):
 
 
 st.title(PAGES[page])
+if DEMO:
+    st.warning(t("虚构示例数据：项目、价格和政策都是编造的，只用来试用本工具，不要引用。", "Invented sample data. The projects, prices and policies are made up to try the tool. Do not quote them."))
 
 if page == "overview":
     a = views.auctions(con)
@@ -139,7 +142,7 @@ elif page == "supply":
                 "named_abandoned": t("名称写明废弃矿", "Named abandoned mine"), "issued": st.column_config.NumberColumn(t("签发", "Issued"), format="localized"),
                 "maybe_counted_twice": st.column_config.NumberColumn(t("可能重复计算", "Maybe counted twice"), format="localized"),
                 "retired_or_cancelled": st.column_config.NumberColumn(t("注销或取消", "Retired or cancelled"), format="localized"), "remaining": st.column_config.NumberColumn(t("未注销（不等于可售）", "Not retired (not the same as for sale)"), format="localized")})
-            st.download_button(t("下载 CSV（含来源）", "Download CSV with sources"), views.csv(p, "S01", snap), "projects.csv", "text/csv")
+            st.download_button(t("下载 CSV（含来源）", "Download CSV with sources"), views.csv(p, views.cite(con, "S01", snap), snap), "projects.csv", "text/csv")
         source_line("S01", snap)
 
 elif page == "prices":
@@ -155,7 +158,7 @@ elif page == "prices":
             "settlement_usd": st.column_config.NumberColumn(t("结算价 USD", "Settlement USD"), format="%.2f"), "settlement_cad": st.column_config.NumberColumn(t("结算价 CAD", "Settlement CAD"), format="%.2f"),
             "reserve_usd": st.column_config.NumberColumn(t("底价 USD", "Reserve USD"), format="%.2f"), "sold": st.column_config.NumberColumn(t("售出", "Sold"), format="localized"),
             "url": st.column_config.LinkColumn(t("官方报告", "Official report"), display_text=t("打开", "Open"))})
-        st.download_button(t("下载 CSV（含来源）", "Download CSV with sources"), views.csv(table, "S03", snap), f"auctions_{kind}.csv", "text/csv")
+        st.download_button(t("下载 CSV（含来源）", "Download CSV with sources"), views.csv(table, views.cite(con, "S03", snap), snap), f"auctions_{kind}.csv", "text/csv")
         source_line("S03", snap)
     if private and (snap := need("S04")):
         st.subheader(t("欧盟配额（EUA）一级拍卖：仅供个人", "EU allowance (EUA) primary auctions: personal use only"))
@@ -190,7 +193,7 @@ elif page == "evidence":
         if s == "S04" and not private:
             continue
         snap = latest(s)
-        rows.append({t("来源", "Source"): name, t("状态", "Status"): words[store.health(con, s, days, TODAY)], t("版本", "Version"): snap["version"] if snap else "", t("数据截至", "Data through"): str(snap["data_through"]) if snap else ""})
+        rows.append({t("来源", "Source"): name + t("（虚构）", " (invented)") * DEMO, t("状态", "Status"): words[store.health(con, s, days, TODAY)], t("版本", "Version"): snap["version"] if snap else "", t("数据截至", "Data through"): str(snap["data_through"]) if snap else ""})
     st.dataframe(rows, width="stretch", hide_index=True)
     bad = views.failures(con)
     if len(bad):

@@ -1,6 +1,6 @@
 [project]
 name = "carbon-intelligence"
-version = "0.2.0"
+version = "0.3.0"
 license = {file = "LICENSE"}
 requires-python = ">=3.11"
 dependencies = ["duckdb", "pandas", "openpyxl", "pdfplumber", "python-calamine"]

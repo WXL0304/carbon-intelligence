@@ -1,12 +1,21 @@
 # Carbon Intelligence
 
-A local, evidence-first research tool for carbon credit supply, allowance auction prices and policy. Personal project by XLWave Labs. Version 0.2.0; see the [changelog](CHANGELOG.md).
+A local, evidence-first research tool for carbon credit supply, allowance auction prices and policy. Personal project by XLWave Labs. Version 0.3.0; see the [changelog](CHANGELOG.md).
 
 ## Screens
 
 On Windows, double-click `start.bat`. The first start installs the needed packages in `.venv`. The screens run only on this computer, at http://127.0.0.1:8501, in Chinese or English.
 
 Close the screens before you import data.
+
+## Try it without any download
+
+On Windows, double-click `start-demo.bat`. Elsewhere, install the packages and run one command:
+
+    pip install -e ".[app]"
+    python -m carbon_intelligence demo
+
+All six pages open with a small sample. **Every project, price and policy in it is invented.** The screens, the brief and the CSV files say so. The sample has its own file, `data/demo.duckdb`, and never mixes with real data.
 
 ## Command line
 
